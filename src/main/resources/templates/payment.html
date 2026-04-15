@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>FreshBasket — Payment</title>
+  <style>
+    :root{
+      --brand-500:#43a047;
+      --brand-600:#388e3c;
+      --accent:#22bc37;
+      --bg:#fffaf3;
+      --card-shadow: 0 6px 18px rgba(0,0,0,0.06);
+      --header-height:76px;
+      --footer-height:56px;
+      --max-w:1100px;
+      --safe-bottom: 220px;
+    }
+    html,body{height:100%;margin:0}
+    body{
+      font-family: 'Poppins', sans-serif;
+      background:var(--bg);
+      color:#222;
+      padding-top:var(--header-height);
+      padding-bottom: calc(var(--footer-height) + var(--safe-bottom));
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+      box-sizing:border-box;
+      line-height:1.4;
+    }
+    header{
+      position:fixed; top:0; left:0; right:0; height:var(--header-height);
+      background:var(--brand-500); color:#fff; display:flex; align-items:center; justify-content:space-between;
+      padding:12px 28px; box-shadow:0 2px 8px rgba(0,0,0,0.1); z-index:1200;
+    }
+    .logo{width:162px;height:48px;border-radius:8px;object-fit:cover}
+    .app-name { font-size:20px; font-weight:700; }
+    .nav-links { display:flex; gap:14px; align-items:center; }
+    .nav-links a { color:#fff; text-decoration:none; font-weight:500; padding:6px 8px; }
+    .nav-links a:focus{ outline:3px solid rgba(255,255,255,0.12); outline-offset:4px; border-radius:6px; }
+    .nav-links a:hover{background:rgba(255,255,255,0.06)}
+     .nav-links .log{background:transparent;border:1px solid rgba(255,255,255,0.12);padding:8px 12px;border-radius:9px;color:#fff;cursor:pointer}
+      .nav-links .log:hover{text-decoration:underline;color:#fff}
+    
+    main{ max-width:var(--max-w); margin:16px auto; padding:12px; }
+    .page-grid { display:grid; grid-template-columns: 1fr 380px; gap:22px; align-items:start; }
+    .card { background:#fff; border-radius:12px; box-shadow:var(--card-shadow); padding:18px; }
+    h1 { margin:0 0 12px 0; color:var(--brand-500); font-size:22px; }
+    h2 { margin:0 0 10px 0; color:#222; font-size:18px; }
+    .methods { display:flex; flex-direction:column; gap:10px; }
+    .method { border:1px solid #eef6ee; border-radius:10px; padding:12px; display:flex; gap:12px; align-items:center; cursor:pointer; transition: box-shadow .12s ease, transform .08s ease; }
+    .method:hover { transform:translateY(-2px); box-shadow:0 6px 14px rgba(0,0,0,0.04); }
+    .method input[type="radio"] { transform:scale(1.05); margin-right:6px; }
+    .method .label { font-weight:600; color:#123; }
+    .method .sub { font-size:13px; color:#666; margin-top:6px; }
+    .method-form { margin-top:12px; padding:8px 4px; }
+    .field { display:flex; flex-direction:column; gap:6px; margin-bottom:10px; }
+    label { font-size:13px; color:#333; font-weight:600; }
+    input[type="text"], input[type="number"], input[type="tel"], select { padding:10px 12px; border-radius:8px; border:1px solid #e6e6e6; font-size:15px; outline:none; }
+    input:focus, select:focus { border-color:var(--brand-600); box-shadow:0 6px 18px rgba(67,160,71,0.06); }
+    .small { font-size:13px; color:#666; }
+    .row { display:flex; gap:8px; }
+    .row .col { flex:1; }
+    .actions { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-top:12px; flex-wrap:wrap; }
+    .btn { background:var(--brand-500); color:#fff; border:none; padding:12px 14px; border-radius:10px; cursor:pointer; font-weight:700; }
+    .btn.secondary { background:#eee; color:#222; }
+    .summary { display:flex; flex-direction:column; gap:12px; }
+    .summary .line { display:flex; justify-content:space-between; align-items:center; }
+    .summary .total { font-weight:800; font-size:18px; color:#111; }
+    .notice { background:linear-gradient(180deg, rgba(67,160,71,0.06), rgba(67,160,71,0.02)); border:1px solid rgba(67,160,71,0.08); padding:10px; border-radius:8px; color:var(--brand-600); font-weight:600; font-size:14px; }
+    .overlay { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; background:rgba(0,0,0,0.25); z-index:1500; opacity:0; pointer-events:none; transition:opacity .18s ease; }
+    .overlay.show{ opacity:1; pointer-events:auto; }
+    .dialog { background:#fff; padding:22px; border-radius:12px; box-shadow:0 18px 40px rgba(0,0,0,0.25); max-width:420px; text-align:center; }
+    .dialog h3 { margin-top:0; color:var(--brand-500); }
+    footer { position: fixed; bottom: 0; left: 0; right: 0; background: var(--brand-500); color: #fff; text-align: center; padding: 12px 16px; z-index: 1200; box-shadow: 0 -2px 8px rgba(0,0,0,0.06); }
+    footer a { color: #ffe0b2; text-decoration: none; }
+    footer a:hover { text-decoration: underline; }
+    @media (max-width:980px){ .page-grid { grid-template-columns:1fr; } }
+   
+    @media (max-width:420px){ input, select { font-size:14px; padding:10px; } .btn { width:100%; } }
+
+.menu-toggle{
+  display:none;
+  background:transparent;
+  color:#fff;
+  border:1px solid rgba(255,255,255,0.25);
+  padding:8px 12px;
+  border-radius:8px;
+  cursor:pointer;
+  font-weight:700;
+  font-size:18px;
+}
+
+
+.mobile-nav{
+  display:none;
+  position:fixed;
+  top:var(--header-height);
+  left:0;
+  right:0;
+  background:var(--brand-500);
+  box-shadow:0 6px 18px rgba(0,0,0,0.12);
+  z-index:1300;
+  padding:14px;
+}
+
+.mobile-nav a{
+  display:block;
+  color:#fff;
+  padding:12px 6px;
+  font-weight:700;
+  border-radius:6px;
+}
+
+.mobile-nav a:hover{
+  background:rgba(255,255,255,0.10);
+}
+
+
+@media (max-width:760px){
+  :root{ --safe-bottom: 360px; }
+  .desktop-nav{
+    display:none !important;
+  
+  }
+  .menu-toggle{
+    display:inline-block !important;
+  }
+
+  .logo{
+    width:140px !important;
+    height:40px !important;
+  }
+}
+    
+    .spacer-bottom { display:block; width:100%; height: var(--safe-bottom); pointer-events:none; }
+  </style>
+</head>
+<body>
+ 
+ <header>
+  <div style="display:flex;align-items:center;gap:12px;">
+    <img th:src="@{/images/logo.png}" src="/images/fb.png" alt="FreshBasket" class="logo" />
+    <div class="app-name">FreshBasket</div>
+  </div>
+ 
+
+  <nav class="nav-links desktop-nav" aria-label="Primary">
+    <a th:href="@{/}">Home</a>
+    <a th:href="@{/home}">Categories</a>
+    <a th:href="@{/products}">All Products</a>
+    <a th:href="@{/cart}">Cart</a>
+    <a th:href="@{/orders}">My Orders</a>
+  </nav>
+
+
+  <button id="menuToggle" class="menu-toggle">☰</button>
+</header>
+
+
+<nav id="mobileNav" class="mobile-nav">
+  <a th:href="@{/}" onclick="closeMobile()">Home</a>
+  <a th:href="@{/home}" onclick="closeMobile()">Categories</a>
+  <a th:href="@{/products}" onclick="closeMobile()">All Products</a>
+  <a th:href="@{/cart}" onclick="closeMobile()">Cart</a>
+  <a th:href="@{/orders}" onclick="closeMobile()">My Orders</a>
+</nav>
+
+<br>
+  <main>
+    <div class="page-grid">
+    
+      <section class="card">
+        <h1>Payment</h1>
+        <p class="small">Choose a payment method and complete checkout. Order total is shown on the right.</p>
+
+        <div style="margin-top:14px;">
+          <div class="methods" role="radiogroup" aria-label="Payment methods">
+            <label class="method" id="method-cod">
+              <input type="radio" name="payment" value="cod" checked onchange="switchMethod(this.value)" />
+              <div>
+                <div class="label">Cash on Delivery</div>
+                <div class="sub">Pay with cash when your order arrives</div>
+              </div>
+            </label>
+
+            <label class="method" id="method-card">
+              <input type="radio" name="payment" value="card" onchange="switchMethod(this.value)" />
+              <div>
+                <div class="label">Debit / Credit Card</div>
+                <div class="sub">We accept Visa, Mastercard, Rupay</div>
+              </div>
+            </label>
+
+            <label class="method" id="method-upi">
+              <input type="radio" name="payment" value="upi" onchange="switchMethod(this.value)" />
+              <div>
+                <div class="label">UPI</div>
+                <div class="sub">Pay quickly with your favorite UPI app</div>
+              </div>
+            </label>
+          </div>
+
+       
+          <div class="method-form card" style="margin-top:12px;">
+         
+            <div id="form-cod">
+              <h2>Cash on Delivery</h2>
+              <p class="small">You will pay in cash to the delivery partner at the time of delivery.</p>
+            </div>
+
+          
+            <form id="form-card" style="display:none;" autocomplete="off" novalidate>
+              <h2>Debit / Credit Card</h2>
+              <div class="field">
+                <label>Cardholder name</label>
+                <input type="text" id="card-name" placeholder="Name on card" />
+              </div>
+
+              <div class="field">
+                <label>Card number</label>
+                <input type="text" id="card-number" placeholder="1234 5678 9012 3456" maxlength="19" inputmode="numeric" />
+              </div>
+
+              <div class="row">
+                <div class="col field">
+                  <label>Expiry</label>
+                  <input type="text" id="card-expiry" placeholder="MM/YY" maxlength="5" />
+                </div>
+                <div class="col field">
+                  <label>CVV</label>
+                  <input type="password" id="card-cvv" placeholder="123" maxlength="4" inputmode="numeric" />
+                </div>
+              </div>
+
+              <div class="field small">
+                <div>We use secure encryption. CVV is required for payment authorization.</div>
+              </div>
+            </form>
+
+     
+            <form id="form-upi" style="display:none;" novalidate>
+              <h2>UPI</h2>
+              <div class="field">
+                <label>Select UPI App</label>
+                <select id="upi-provider">
+                  <option value="">— Choose provider —</option>
+                  <option value="phonepe">PhonePe</option>
+                  <option value="gpay">Google Pay</option>
+                  <option value="navi">Navi</option>
+                  <option value="paytm">Paytm</option>
+                </select>
+              </div>
+
+              <div class="field">
+                <label>UPI ID / Phone / VPA</label>
+                <input type="text" id="upi-id" placeholder="example@upi or 99999xxxxx" />
+              </div>
+
+              <div class="small">After you click Pay, you'll receive a UPI prompt (demo). For some providers you may be redirected.</div>
+            </form>
+
+            <div class="actions">
+              <div class="small" id="order-amount">Order total: ₹0</div>
+              <div style="display:flex; gap:10px;">
+                <button id="backToCart" class="btn secondary" type="button" onclick="location.href='/cart'">Back to cart</button>
+                <button id="payBtn" class="btn" type="button">Pay & Place order</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    
+      <aside class="card">
+        <h2>Order summary</h2>
+        <div id="summaryList" style="display:flex;flex-direction:column;gap:10px;margin-top:8px;"></div>
+
+        <div style="margin-top:12px;">
+          <div class="line" style="display:flex;justify-content:space-between;margin-bottom:6px;">
+            <div class="small muted">Subtotal</div><div id="subtotal">₹0</div>
+          </div>
+          <div class="line" style="display:flex;justify-content:space-between;margin-bottom:6px;">
+            <div class="small muted">Shipping</div><div id="shipping">—</div>
+          </div>
+          <div class="line" style="display:flex;justify-content:space-between;margin-bottom:12px;">
+            <div class="small muted">Tax (approx)</div><div id="tax">—</div>
+          </div>
+
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <div style="font-weight:800">Total</div>
+            <div id="grandTotal" style="font-weight:800;font-size:18px">₹0</div>
+          </div>
+
+          <div style="margin-top:12px;">
+            <div class="notice">Secure payment — your details are protected.</div>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+
+    <div class="spacer-bottom" aria-hidden="true"></div>
+  </main>
+
+  <footer>
+    © 2025 FreshBasket | Nature’s Freshness Delivered 🍉
+    <br>Contact: <a th:href="@{mailto:support@freshbasket.com}" href="mailto:support@freshbasket.com">support@freshbasket.com</a>
+  </footer>
+
+
+  <script th:inline="none">
+    (function(){
+      function readCart() {
+        try {
+          const raw = localStorage.getItem('freshbasket_cart') ?? sessionStorage.getItem('freshbasket_cart');
+          if(!raw) return [];
+          const parsed = JSON.parse(raw);
+          return Array.isArray(parsed) ? parsed : [];
+        } catch (e) {
+          try { return JSON.parse(sessionStorage.getItem('freshbasket_cart') || '[]'); } catch (e2) { return []; }
+        }
+      }
+      function fmt(n){ return '₹' + Number(n).toLocaleString('en-IN', {maximumFractionDigits:2}); }
+      function calcTotals(cart){
+        const subtotal = cart.reduce((s,it) => s + (Number(it.price||0) * (Number(it.qty)||0)), 0);
+        const shipping = subtotal > 0 ? (subtotal < 500 ? 40 : 0) : 0;
+        const tax = +(subtotal * 0.05).toFixed(2);
+        const total = +(subtotal + shipping + tax).toFixed(2);
+        return { subtotal, shipping, tax, total };
+      }
+      function renderSummary(){
+        try {
+          const cart = readCart();
+          const summaryList = document.getElementById('summaryList');
+          if(!summaryList) return;
+          summaryList.innerHTML = '';
+          if(!cart.length){
+            summaryList.innerHTML = '<div class="small muted">No items in cart. <a href="/">Shop now</a></div>';
+          } else {
+            cart.forEach(it => {
+              const div = document.createElement('div');
+              div.style.display='flex'; div.style.justifyContent='space-between'; div.style.alignItems='center';
+              div.style.gap='10px';
+              div.innerHTML = '<div style="display:flex;gap:10px;align-items:center;">'
+                              + '<img src="' + (it.image||'/images/placeholder.png') + '" alt="' + (it.name||'') + '" style="width:44px;height:44px;object-fit:contain;border-radius:8px;background:#fafafa">'
+                              + '<div style="min-width:0">'
+                              + '<div style="font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:200px">' + (it.name || '') + '</div>'
+                              + '<div class="small muted">' + (it.qty || 0) + ' × ' + fmt(it.price) + '</div>'
+                              + '</div>'
+                              + '</div>'
+                              + '<div style="font-weight:700">' + fmt((Number(it.price||0) * Number(it.qty||0))) + '</div>';
+              summaryList.appendChild(div);
+            });
+          }
+          const menuBtn = document.getElementById("menuToggle");
+          const mobileNav = document.getElementById("mobileNav");
+
+          function closeMobile(){
+            mobileNav.style.display = "none";
+            document.body.style.overflow = "";
+          }
+
+          menuBtn.addEventListener("click", () => {
+            const isOpen = mobileNav.style.display === "block";
+            mobileNav.style.display = isOpen ? "none" : "block";
+            document.body.style.overflow = isOpen ? "" : "hidden";
+          });
+
+    
+          document.addEventListener("click", (e) => {
+            if(window.innerWidth > 760) return;
+            if(!mobileNav.contains(e.target) && !menuBtn.contains(e.target)){
+              closeMobile();
+            }
+          });
+
+          const totals = calcTotals(cart);
+          document.getElementById('subtotal').textContent = fmt(totals.subtotal);
+          document.getElementById('shipping').textContent = totals.shipping ? fmt(totals.shipping) : 'Free';
+          document.getElementById('tax').textContent = totals.tax ? fmt(totals.tax) : '—';
+          document.getElementById('grandTotal').textContent = fmt(totals.total);
+          const orderAmountEl = document.getElementById('order-amount');
+          if(orderAmountEl) orderAmountEl.textContent = 'Order total: ' + fmt(totals.total);
+          const payBtn = document.getElementById('payBtn');
+          if(payBtn) payBtn.disabled = totals.subtotal <= 0;
+        } catch(err) {
+          console.error('renderSummary error', err);
+        }
+      }
+
+      function switchMethod(arg){
+        const value = (typeof arg === 'string') ? arg : (arg && arg.value) ? arg.value : (document.querySelector('input[name="payment"]:checked')||{}).value;
+        const cod = document.getElementById('form-cod');
+        const card = document.getElementById('form-card');
+        const upi = document.getElementById('form-upi');
+        if(cod) cod.style.display = value === 'cod' ? '' : 'none';
+        if(card) card.style.display = value === 'card' ? '' : 'none';
+        if(upi) upi.style.display = value === 'upi' ? '' : 'none';
+      }
+
+      document.addEventListener('DOMContentLoaded', function(){
+        renderSummary();
+        window.addEventListener('storage', function(ev){ if(ev.key === 'freshbasket_cart' || ev.key === null) renderSummary(); });
+
+        document.querySelectorAll('input[name="payment"]').forEach(r => r.addEventListener('change', (e) => switchMethod(e.target.value)));
+
+        const payBtn = document.getElementById('payBtn');
+        if(payBtn){
+          payBtn.addEventListener('click', function(){
+            const cart = readCart();
+            if(!cart || !cart.length){ alert('Your cart is empty. Add items before checking out.'); return; }
+            const method = (document.querySelector('input[name="payment"]:checked') || {}).value || 'cod';
+
+            if(method === 'card'){
+              const name = (document.getElementById('card-name') || {}).value || '';
+              const number = ((document.getElementById('card-number') || {}).value || '').replace(/\s/g,'');
+              const exp = (document.getElementById('card-expiry') || {}).value || '';
+              const cvv = (document.getElementById('card-cvv') || {}).value || '';
+              if(!name || number.length < 12 || !/^\d{2}\/\d{2}$/.test(exp) || (cvv.length < 3)){ alert('Please enter valid card details.'); return; }
+            } else if(method === 'upi'){
+              const provider = (document.getElementById('upi-provider') || {}).value || '';
+              const upiId = (document.getElementById('upi-id') || {}).value || '';
+              if(!provider){ alert('Please choose a UPI provider.'); return; }
+              if(!upiId){ alert('Please enter your UPI ID / phone / VPA.'); return; }
+            }
+            const totals = calcTotals(cart);
+            const order = { id: 'FB' + Date.now().toString(36).toUpperCase().slice(-8), date: new Date().toISOString(), items: cart, totals: totals, payment: { method: method } };
+            sessionStorage.setItem('freshbasket_last_order', JSON.stringify(order));
+            window.location.href = '/placing';
+          });
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

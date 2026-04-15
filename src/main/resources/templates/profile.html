@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>FreshBasket — Edit Profile</title>
+
+  <style>
+    :root{
+      --brand:#43a047;
+      --brand-dark:#2e7d32;
+      --bg: linear-gradient(180deg,#f7fff7 0%,#ffffff 100%);
+      --max-width:1120px;
+      --gap:18px;
+    }
+
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;padding:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial;background:var(--bg);color:#222}
+    body{display:flex;flex-direction:column;min-height:100vh}
+    main{flex:1;padding-top:92px;padding-bottom:108px}
+
+    header{
+      position:fixed;inset:0 0 auto 0;
+      display:flex;align-items:center;justify-content:space-between;
+      gap:12px;padding:10px 20px;background:var(--brand);color:#fff;z-index:1300;
+      box-shadow:0 2px 8px rgba(0,0,0,0.08);
+    }
+    .brand{display:flex;align-items:center;gap:12px;min-width:0}
+    .brand img{width:160px;height:64px;object-fit:cover;border-radius:8px;background:rgba(255,255,255,0.06);padding:6px;flex:0 0 auto}
+    .brand .name{font-size:18px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+    nav.primary{display:flex;align-items:center;gap:12px;flex:0 0 auto}
+    nav.primary a{color:#fff;text-decoration:none;padding:8px 10px;border-radius:8px;font-weight:600}
+    nav.primary a:hover{background:rgba(255,255,255,0.06)}
+ nav.primary a:hover{background:rgba(255,255,255,0.06)}
+    .nav-toggle{display:none;background:transparent;border:1px solid rgba(255,255,255,0.12);color:#fff;border-radius:8px;padding:8px 10px;cursor:pointer;font-weight:700}
+
+    .mobile-nav{display:none;position:fixed;top:64px;left:0;right:0;background:linear-gradient(180deg,var(--brand),var(--brand-dark));color:#fff;box-shadow:0 8px 30px rgba(0,0,0,0.18);z-index:1250;padding:12px 18px}
+    .mobile-nav a{display:block;color:#fff;text-decoration:none;padding:12px 6px;border-radius:6px;font-weight:700}
+    .mobile-nav a + a{margin-top:6px}
+
+   
+    .page{max-width:var(--max-width);margin:0 auto;padding:22px}
+    .hero{display:grid;grid-template-columns:1fr 380px;gap:28px;align-items:start}
+
+    .card{background:#fff;border-radius:14px;padding:22px;box-shadow:0 6px 18px rgba(46,125,50,0.06);border:1px solid rgba(46,125,50,0.04)}
+    .card h2{margin:0 0 8px;color:var(--brand-dark);font-size:22px}
+    .card p.lead{margin:0 0 16px;color:#555;font-size:14px}
+
+    .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+    .form-row{display:flex;flex-direction:column;gap:6px}
+    .full-width{grid-column:1 / -1}
+
+    label{font-weight:600;font-size:13px;color:#222}
+    input, textarea{width:100%;padding:12px 14px;border-radius:10px;border:1px solid #e6efe6;background:#fbfffb;font-size:15px}
+    input:focus, textarea:focus{box-shadow:0 0 0 6px rgba(67,160,71,0.06);border-color:#7cc27a;outline:none}
+    textarea{resize:vertical;min-height:80px}
+
+ 
+    input[readonly]{background:#f4f4f4;color:#666;cursor:not-allowed;border-color:#eee}
+
+    .actions{margin-top:20px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+    .btn{padding:12px 20px;border-radius:10px;background:var(--brand);color:#fff;border:none;font-weight:700;cursor:pointer}
+    .btn:hover{background:var(--brand-dark)}
+    .secondary{color:var(--brand-dark);text-decoration:none;font-weight:600;font-size:14px}
+    
+    .danger-zone{margin-top:30px;padding:16px;background:#fff4e6;border-radius:10px;border:1px solid rgba(224,95,0,0.2)}
+    .btn-danger{background:#d32f2f;color:#fff;border:none;padding:10px 16px;border-radius:8px;font-weight:700;cursor:pointer;font-size:13px}
+
+    .alert{padding:12px;border-radius:10px;margin-bottom:20px;text-align:center;font-weight:600;font-size:14px}
+    .alert-success{background:#e8f5e9;color:var(--brand-dark);border:1px solid #c8e6c9}
+    .alert-error{background:#ffebee;color:#c62828;border:1px solid #ffcdd2}
+
+    .info{background:linear-gradient(180deg,#e8f5e9,#ffffff);border-radius:14px;padding:20px;text-align:center;border:1px solid rgba(46,125,50,0.03)}
+    .info img{width:80px;height:80px;border-radius:50%;object-fit:cover;margin-bottom:12px;border:4px solid #fff;box-shadow:0 4px 12px rgba(0,0,0,0.1)}
+
+    footer{position: fixed;bottom: 0;left: 0;right: 0;background: var(--brand);color: #fff;text-align: center;padding: 12px 2px;z-index: 1100;box-shadow: 0 -2px 8px rgba(0,0,0,0.06)}
+    footer a { color: #ffe0b2; text-decoration: none; }
+    
+    @media (max-width: 900px){ .hero{grid-template-columns:1fr} .info{order:-1;display:flex;align-items:center;text-align:left;gap:16px} .info img{margin:0} }
+    @media (max-width: 600px){ .form-grid{grid-template-columns:1fr} }
+    .mobile-nav[aria-hidden="false"]{display:block;animation:slideDown .22s ease}
+    @keyframes slideDown{from{transform:translateY(-6px);opacity:0}to{transform:none;opacity:1}}
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <img th:src="@{/images/fb.png}" alt="FreshBasket logo">
+      <div class="name">FreshBasket</div>
+    </div>
+    <nav class="primary">
+      <a th:href="@{/home}">Home</a>
+      <a th:href="@{/logout}">Logout</a>
+    </nav>
+    <button class="nav-toggle" id="navToggle">☰ Menu</button>
+  </header>
+
+  <div id="mobileNav" class="mobile-nav" aria-hidden="true">
+    <a th:href="@{/home}">Home</a>
+    <a th:href="@{/logout}">Logout</a>
+  </div>
+
+  <main>
+    <div class="page">
+      
+      <div th:if="${success}" class="alert alert-success">[[${success}]]</div>
+      <div th:if="${error}" class="alert alert-error">[[${error}]]</div>
+
+      <h1 style="text-align:center;color:var(--brand-dark);margin:0 0 24px;">Edit Profile</h1>
+
+      <div class="hero">
+        
+        <div class="card">
+          <h2>Update Details</h2>
+          <p class="lead">Change your contact info or password below.</p>
+
+          <form th:action="@{/update-profile}" th:object="${customer}" method="post">
+            
+            <input type="hidden" th:field="*{id}" />
+
+            <section>
+              <div class="form-grid">
+                
+                <div class="form-row">
+                  <label>Full Name</label>
+                  <input type="text" th:field="*{fullName}" required />
+                </div>
+
+                <div class="form-row">
+                  <label>Phone Number</label>
+                  <input type="tel" th:field="*{phone}" required />
+                </div>
+
+                <div class="form-row full-width">
+                  <label>Address</label>
+                  <textarea th:field="*{address}" required></textarea>
+                </div>
+
+                <div class="form-row full-width">
+                  <label>Email (Login ID)</label>
+                  <input type="email" th:field="*{email}" readonly />
+                  <small style="color:#666;font-size:12px">Email cannot be changed.</small>
+                </div>
+
+                <div class="form-row full-width" style="margin-top:10px;border-top:1px solid #eee;padding-top:10px;">
+                  <label style="color:var(--brand-dark)">Change Password (Optional)</label>
+                  <input type="password" th:field="*{password}" placeholder="Leave blank to keep current password" />
+                </div>
+              
+              </div>
+            </section>
+
+            <div class="actions">
+              <button type="submit" class="btn">Save Changes</button>
+              <a class="secondary" th:href="@{/home}">Cancel</a>
+            </div>
+          </form>
+
+          <div class="danger-zone">
+            <h4 style="color:#c62828;margin:0 0 8px;">Delete Account</h4>
+            <p style="color:#b71c1c;font-size:13px;margin:0 0 12px;">This action is permanent.</p>
+            <form th:action="@{/delete-account}" method="post" onsubmit="return confirm('Are you sure? This cannot be undone.');">
+               <button type="submit" class="btn-danger">Delete My Account</button>
+            </form>
+          </div>
+        </div>
+
+        <aside class="info">
+          <img th:src="@{/images/icon.png}" alt="User"> 
+          <h3 th:text="${customer.fullName}">User Name</h3>
+          <p th:text="${customer.email}">user@example.com</p>
+          <hr style="border:none;border-top:1px solid #ddd;margin:12px 0;">
+          <p style="font-size:13px;color:#666">Member since 2025</p>
+        </aside>
+
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    © 2025 FreshBasket | Nature’s Freshness Delivered 🍉
+    <br>Contact: 
+    <a href="mailto:support@freshbasket.com">support@freshbasket.com</a>
+  </footer>
+
+  <script>
+
+    const toggle = document.getElementById('navToggle');
+    const nav = document.getElementById('mobileNav');
+    toggle.addEventListener('click', () => {
+      const isHidden = nav.getAttribute('aria-hidden') === 'true';
+      nav.setAttribute('aria-hidden', !isHidden);
+    });
+  </script>
+</body>
+</html>

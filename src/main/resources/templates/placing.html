@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>FreshBasket — Placing Order</title>
+  <style>
+    :root{
+      --brand-500:#43a047;
+      --brand-600:#388e3c;
+      --accent:#22bc37;
+      --bg:#fffaf3;
+      --header-height:76px;
+      --footer-height:56px;
+      --card-shadow: 0 10px 30px rgba(0,0,0,0.08);
+      --spinner-size:112px;
+      --spinner-track: rgba(62,176,56,0.10);
+      --spinner-ring: rgba(62,176,56,0.88);
+    }
+
+    html,body{ height:100%; margin:0; }
+    body{
+      font-family:'Poppins',system-ui,-apple-system,Segoe UI,Roboto,"Helvetica Neue",Arial;
+      background:var(--bg);
+      color:#222;
+      padding-top:var(--header-height);
+      padding-bottom:var(--footer-height);
+      box-sizing:border-box;
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+    }
+
+    header{
+      position:fixed; top:0; left:0; right:0;
+      background:var(--brand-500); color:#fff;
+      display:flex; align-items:center; justify-content:space-between;
+      padding:12px 22px; z-index:1200;
+      box-shadow:0 2px 8px rgba(0,0,0,0.08);
+    }
+    header .brand { font-weight:700; font-size:18px; letter-spacing:0.2px; }
+
+    main{
+      max-width:980px; margin:28px auto; padding:18px;
+      display:flex; align-items:center; justify-content:center;
+      min-height: calc(100vh - var(--header-height) - var(--footer-height) - 56px);
+    }
+
+    .panel{
+      width:100%; max-width:720px; border-radius:12px; padding:28px;
+      background:linear-gradient(180deg,#f7fff7,#ffffff);
+      border:1px solid rgba(62,176,56,0.06);
+      display:flex; flex-direction:column; gap:18px; align-items:center;
+      box-shadow: var(--card-shadow);
+    }
+
+
+    .spinner-wrap { display:flex; flex-direction:column; align-items:center; gap:14px; }
+    .spinner {
+      width:var(--spinner-size);
+      height:var(--spinner-size);
+      position:relative;
+      display:inline-block;
+    }
+
+    .spinner .ring {
+      position:absolute; inset:0; border-radius:50%;
+      background: conic-gradient(var(--spinner-track), transparent 45% 100%);
+      filter: blur(6px);
+      opacity:0.55;
+      transform:scale(1.04);
+    }
+
+    .spinner .rotator {
+      position:absolute; inset:8% 8% 8% 8%;
+      border-radius:50%;
+      border:8px solid transparent;
+      border-top-color: var(--spinner-ring);
+      border-left-color: rgba(62,176,56,0.24);
+      box-shadow: 0 6px 18px rgba(67,160,71,0.06);
+      animation:spin 1s linear infinite;
+    }
+
+
+    .spinner .core {
+      position:absolute;
+      left:50%; top:50%;
+      width:46%; height:46%;
+      margin-left:-23%; margin-top:-23%;
+      border-radius:50%;
+      background: linear-gradient(180deg, #e8f8ea, #dff5df);
+      box-shadow: inset 0 2px 6px rgba(255,255,255,0.6), 0 10px 30px rgba(67,160,71,0.06);
+      display:flex; align-items:center; justify-content:center;
+      font-weight:700; color:var(--brand-600);
+      animation: pulse 1.6s ease-in-out infinite;
+    }
+
+    .core .dot { width:20px; height:20px; border-radius:50%; background:var(--brand-600); opacity:0.0; transform:scale(0.66); transition:all .28s ease; }
+
+    @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    @keyframes pulse { 0% { transform: scale(0.96);} 50% { transform: scale(1.02);} 100% { transform: scale(0.96);} }
+
+    h3 { margin:0; font-size:20px; color: #154214; }
+    p.muted { margin:0; color:#6a6a6a; font-weight:600; }
+
+    #summaryBox{ display:none; width:100%; max-width:560px; text-align:left; color:#3e7d3e; font-weight:600; }
+
+    footer{ display:block; height:var(--footer-height); }
+
+    @media (max-width:520px){
+      .panel{ padding:18px; }
+      :root{ --spinner-size:92px; }
+    }
+  </style>
+</head>
+<body>
+  <header><div class="brand">FreshBasket</div></header>
+
+  <main>
+    <div class="panel" role="status" aria-live="polite" aria-atomic="true">
+      <div class="spinner-wrap" aria-hidden="false">
+        <div class="spinner" aria-hidden="true" title="Placing order">
+          <div class="ring" aria-hidden="true"></div>
+          <div class="rotator" aria-hidden="true"></div>
+          <div class="core" aria-hidden="true"><div class="dot" id="coreDot"></div></div>
+        </div>
+
+        <div style="text-align:center;">
+          <h3>Placing your order…</h3>
+          <p class="muted">Hang tight — we are saving your order and preparing confirmation.</p>
+        </div>
+      </div>
+
+      <div id="summaryBox" aria-hidden="true"></div>
+    </div>
+  </main>
+
+  <footer></footer>
+
+  <script th:inline="javascript">
+    /*<![CDATA[*/
+    document.addEventListener('DOMContentLoaded', function(){
+      var startTs = Date.now(); 
+      var coreDot = document.getElementById('coreDot');
+
+      try {
+      
+        var order = null;
+        try { order = JSON.parse(sessionStorage.getItem('freshbasket_last_order') || 'null'); } catch (e) { order = null; }
+
+        function postOrderPayload(payload) {
+    
+          return fetch('/cart/checkout', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-Requested-With': 'XMLHttpRequest'
+            },
+            body: payload ? JSON.stringify(payload) : null
+          })
+          .then(function(resp){
+            if(!resp.ok) throw new Error('Server responded ' + resp.status);
+            return resp.text();
+          });
+        }
+
+
+        if (!order) {
+
+          try {
+            var cart = JSON.parse(localStorage.getItem('freshbasket_cart') || '[]');
+            order = { id: 'FB' + Date.now().toString(36).toUpperCase().slice(-8), date: new Date().toISOString(), items: cart, totals: null, payment: { method: 'ONLINE' } };
+          } catch (e) {
+            order = null;
+          }
+        }
+
+
+        function withMinDelay(callback) {
+          var elapsed = Date.now() - startTs;
+          var remaining = Math.max(0, 3000 - elapsed);
+          setTimeout(callback, remaining);
+        }
+
+
+        function animateSuccessDot(cb) {
+          if (!coreDot) return cb();
+          coreDot.style.opacity = '1';
+          coreDot.style.transform = 'scale(1)';
+          setTimeout(function(){
+   
+            coreDot.style.transform = 'scale(0.92)';
+            setTimeout(cb, 260);
+          }, 240);
+        }
+
+        postOrderPayload(order)
+          .then(function(bodyText){
+      
+            var orderId = (bodyText || '').trim();
+            withMinDelay(function(){
+      
+              animateSuccessDot(function(){
+                if(orderId) {
+      
+                  try { localStorage.removeItem('freshbasket_cart'); sessionStorage.removeItem('freshbasket_last_order'); } catch (e) {}
+       
+                  window.location.href = '/ordersuccess?id=' + encodeURIComponent(orderId);
+                } else {
+        
+                  window.location.href = '/orders';
+                }
+              });
+            });
+          })
+          .catch(function(err){
+            console.error('Failed to place order:', err);
+
+            withMinDelay(function(){
+              window.location.href = '/orders';
+            });
+          });
+
+      } catch (err) {
+        console.error(err);
+
+        var elapsed = Date.now() - startTs;
+        var remaining = Math.max(0, 3000 - elapsed);
+        setTimeout(function(){ window.location.href = '/orders'; }, remaining);
+      }
+    });
+    /*]]>*/
+  </script>
+</body>
+</html>

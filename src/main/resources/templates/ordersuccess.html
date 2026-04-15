@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>FreshBasket — Order Placed</title>
+  <style>
+    :root{
+      --brand-500:#43a047;
+      --accent:#22bc37;
+      --bg:#fffaf3;
+      --header-height:76px;
+      --footer-height:56px;
+      --safe-bottom:750px; /* larger safe area as requested */
+      --card-shadow: 0 12px 30px rgba(0,0,0,0.08);
+    }
+    html,body{height:100%;margin:0}
+    body{
+      font-family:'Poppins',sans-serif;
+      background:var(--bg);
+      color:#222;
+      padding-top:var(--header-height);
+      /* increased bottom padding to keep controls above fixed footer */
+      padding-bottom: calc(var(--footer-height) + var(--safe-bottom));
+      box-sizing:border-box;
+    }
+
+    header{
+      position:fixed; top:0; left:0; right:0; height:var(--header-height);
+      background:var(--brand-500); color:#fff; display:flex; align-items:center; justify-content:space-between;
+      padding:12px 22px; z-index:1200;
+    }
+    .logo{width:172px;height:48px;border-radius:8px;object-fit:cover}
+
+    main{
+      max-width:960px;
+      margin:28px auto;
+      padding:18px;
+      display:flex;
+      justify-content:center;
+      align-items:center;
+      /* account for the increased safe bottom so panel stays clickable */
+      min-height: calc(100vh - var(--header-height) - var(--footer-height) - var(--safe-bottom));
+    }
+
+    .panel{
+      width:100%; background:#fff; border-radius:12px; padding:28px; box-shadow:var(--card-shadow);
+      display:flex; flex-direction:column; align-items:center; gap:18px;
+      z-index:100; /* ensure it is above general page elements */
+    }
+
+    .checkmark {
+      width:120px; height:120px; border-radius:50%; background:linear-gradient(180deg,var(--accent), var(--brand-500));
+      display:flex; align-items:center; justify-content:center; color:#fff; font-size:50px; box-shadow:0 8px 20px rgba(34,139,34,0.18);
+    }
+
+    h1 { margin:0; color:var(--brand-500); font-size:22px; text-align:center; }
+    p { margin:0; color:#555; text-align:center; max-width:700px; }
+    .order-details { width:100%; max-width:720px; background:linear-gradient(180deg,#f7fff7,#ffffff); border-radius:10px; padding:12px; border:1px solid rgba(67,160,71,0.06); }
+
+    .items-list { display:flex; flex-direction:column; gap:8px; margin-top:8px; }
+    .item-row { display:flex; justify-content:space-between; gap:12px; align-items:center; }
+
+    .big { font-weight:800; font-size:18px; }
+
+    .totals-block { width:100%; margin-top:12px; display:flex; flex-direction:column; gap:8px; }
+    .totals-row { display:flex; justify-content:space-between; gap:12px; align-items:center; }
+
+    .buttons { display:flex; gap:12px; margin-top:12px; flex-wrap:wrap; z-index:1101; }
+    .btn { background:var(--brand-500); color:#fff; border:none; padding:10px 14px; border-radius:10px; cursor:pointer; font-weight:700; }
+    .btn.secondary { background:#eee; color:#222; }
+
+    @media (max-width:760px){
+      .checkmark{ width:90px; height:90px; font-size:40px; }
+    }
+
+    footer{
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: var(--brand-500);
+      color: #fff;
+      text-align: center;
+      padding: 12px 2px;
+      z-index: 1200;
+      box-shadow: 0 -2px 8px rgba(0,0,0,0.06);
+    }
+    footer a { color: #ffe0b2; text-decoration: none; }
+    footer a:hover { text-decoration: underline; }
+  </style>
+</head>
+
+<body>
+  <header>
+    <div style="display:flex;align-items:center;gap:12px">
+      <img th:src="@{/images/logo.png}" src="fb.png" alt="FreshBasket" class="logo">
+      <div style="font-weight:700;color:#fff">FreshBasket</div>
+    </div>
+  </header>
+
+  <main>
+    <div class="panel" role="article" aria-live="polite">
+      <div class="checkmark" aria-hidden="true">✓</div>
+      <h1>Order placed successfully!</h1>
+      <p class="muted" id="successMsg">We’ve received your order and are getting it ready. You’ll receive a confirmation shortly.</p>
+
+      <div class="order-details" id="orderDetails" aria-hidden="true" style="display:none;">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div>
+            <strong>Order Summary</strong>
+            <div class="muted" id="orderDate">Date</div>
+          </div>
+          <div class="big" id="orderTotal">₹0</div>
+        </div>
+
+        <div class="items-list" id="itemsList"></div>
+
+        <div class="totals-block" id="totalsBlock" style="display:none;">
+          <div class="totals-row"><div class="muted">Subtotal</div><div id="subtotalVal">₹0</div></div>
+          <div class="totals-row"><div class="muted">Shipping</div><div id="shippingVal">—</div></div>
+          <div class="totals-row"><div class="muted">Tax (approx)</div><div id="taxVal">—</div></div>
+          <div style="border-top:1px dashed rgba(0,0,0,0.06);padding-top:8px" class="totals-row"><div style="font-weight:800">Total</div><div id="totalVal" style="font-weight:800">₹0</div></div>
+        </div>
+      </div>
+
+      <div class="buttons">
+        <button class="btn" id="goHome">Back to Home</button>
+        <button class="btn secondary" id="viewOrders">View Orders</button>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    © 2025 FreshBasket | Nature’s Freshness Delivered 🍉  
+    <br>Contact: <a href="mailto:support@freshbasket.com">support@freshbasket.com</a>
+  </footer>
+
+<script th:inline="javascript">
+/*<![CDATA[*/
+
+function fmt(n){ 
+  try {
+    return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 }).format(Number(n||0));
+  } catch(e) {
+    return '₹' + Number(n).toLocaleString('en-IN', {maximumFractionDigits:2});
+  }
+}
+
+/**
+ * Reuse same totals logic as payment.html
+ * shipping: subtotal > 0 ? (subtotal < 500 ? 40 : 0) : 0
+ * tax: 5% of subtotal
+ */
+function calcTotalsFromItems(items){
+  if(!Array.isArray(items)) items = [];
+  const subtotal = items.reduce((s,it) => s + (Number(it.price||0) * Number(it.quantity || it.qty || 0)), 0);
+  const shipping = subtotal > 0 ? (subtotal < 500 ? 40 : 0) : 0;
+  const tax = +(subtotal * 0.05).toFixed(2);
+  const total = +(subtotal + shipping + tax).toFixed(2);
+  return { subtotal, shipping, tax, total };
+}
+
+function fillUI(order){
+  const detailsEl = document.getElementById('orderDetails');
+  const itemsList = document.getElementById('itemsList');
+  const orderDateEl = document.getElementById('orderDate');
+  const orderTotalEl = document.getElementById('orderTotal');
+  const successMsg = document.getElementById('successMsg');
+  const totalsBlock = document.getElementById('totalsBlock');
+  const subtotalVal = document.getElementById('subtotalVal');
+  const shippingVal = document.getElementById('shippingVal');
+  const taxVal = document.getElementById('taxVal');
+  const totalVal = document.getElementById('totalVal');
+
+  if(!order) return;
+
+  detailsEl.style.display = '';
+  detailsEl.setAttribute('aria-hidden','false');
+
+  // prefer server-provided createdAt/date, else fallback to now
+  const createdAt = order.createdAt || order.date || new Date().toISOString();
+  orderDateEl.textContent = new Date(createdAt).toLocaleString();
+
+  // items array
+  const items = order.items || order.orderItems || order.cartItems || [];
+
+  // populate items
+  itemsList.innerHTML = '';
+  if(!items.length){
+    itemsList.innerHTML = '<div class="muted" style="padding:8px">No items recorded for this order.</div>';
+  } else {
+    items.forEach(it => {
+      const qty = Number(it.quantity || it.qty || 0);
+      const price = Number(it.price || 0);
+      const lineTotal = price * qty;
+      const row = document.createElement('div');
+      row.className = 'item-row';
+      row.innerHTML = `
+        <div style="display:flex;gap:10px;align-items:center">
+          <img src="${it.imageUrl || it.image || 'placeholder.png'}"
+               style="width:44px;height:44px;object-fit:contain;border-radius:6px;background:#fafafa">
+          <div>
+            <div style="font-weight:700;max-width:220px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">
+              ${it.name || ''}
+            </div>
+            <div class="muted" style="font-size:13px">${qty} × ${fmt(price)}</div>
+          </div>
+        </div>
+        <div style="font-weight:700">${fmt(lineTotal)}</div>
+      `;
+      itemsList.appendChild(row);
+    });
+  }
+
+  // Determine totals: prefer order.totals if present, otherwise compute
+  let totals = null;
+  if(order.totals && typeof order.totals.total !== 'undefined'){
+    // ensure numeric values
+    totals = {
+      subtotal: Number(order.totals.subtotal || order.totals.subTotal || 0),
+      shipping: Number(order.totals.shipping || 0),
+      tax: Number(order.totals.tax || order.totals.vat || 0),
+      total: Number(order.totals.total || 0)
+    };
+  } else if(typeof order.totalAmount === 'number' && order.totalAmount > 0 && Array.isArray(items) && items.length === 0) {
+    // fallback: if backend only sent totalAmount and there are no items available in the object,
+    // use that value as total (but we'll still try to compute when items exist)
+    totals = { subtotal: order.totalAmount, shipping: 0, tax: 0, total: order.totalAmount };
+  } else {
+    totals = calcTotalsFromItems(items);
+  }
+
+  // show totals section
+  subtotalVal.textContent = fmt(totals.subtotal);
+  shippingVal.textContent = totals.shipping ? fmt(totals.shipping) : 'Free';
+  taxVal.textContent = totals.tax ? fmt(totals.tax) : '—';
+  totalVal.textContent = fmt(totals.total);
+
+  // main total shown at top
+  orderTotalEl.textContent = fmt(totals.total);
+
+  totalsBlock.style.display = '';
+  successMsg.textContent = 'Your order summary is ready.';
+}
+
+async function fetchOrderFromServer(orderId){
+  const paths = [
+    `/api/orders/${orderId}`,
+    `/orders/${orderId}`
+  ];
+
+  for(let url of paths){
+    try{
+      const resp = await fetch(url, { credentials: 'same-origin', headers: { 'Accept':'application/json' } });
+      if(resp.ok){
+        const data = await resp.json();
+        // backend may return order or wrapped object
+        return data.order || data;
+      }
+    }catch(e){}
+  }
+  return null;
+}
+
+document.addEventListener('DOMContentLoaded', async () => {
+  const id = new URLSearchParams(location.search).get("id");
+
+  let order = null;
+
+  try{
+    order = JSON.parse(sessionStorage.getItem('freshbasket_last_order') || 'null');
+  }catch(e){ order = null; }
+
+  if(!order && id){
+    order = await fetchOrderFromServer(id);
+  }
+
+  // Fill UI using computed totals (or provided totals)
+  if(order){
+    fillUI(order);
+  }
+
+  // clean up session/local storage cart/order as before
+  sessionStorage.removeItem('freshbasket_last_order');
+  localStorage.removeItem('freshbasket_cart');
+
+  var homeUrl = /*[[@{/home}]]*/ '/home';
+  var ordersUrl = /*[[@{/orders}]]*/ '/orders';
+
+  document.getElementById('goHome').addEventListener('click', ()=> location.href = homeUrl);
+  document.getElementById('viewOrders').addEventListener('click', ()=> location.href = ordersUrl);
+});
+
+/*]]>*/
+</script>
+
+</body>
+</html>

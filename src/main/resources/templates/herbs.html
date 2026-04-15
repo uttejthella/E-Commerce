@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>FreshBasket - Herbs & Spices</title>
+     <style>
+    :root{
+      --brand-700:#2e7d32;
+      --brand-600:#388e3c;
+      --brand-500:#43a047;
+      --accent:#22bc37;
+      --bg:#fffaf3;
+      --card-shadow: 0 4px 12px rgba(0,0,0,0.1);
+      --header-height: 76px;
+      --footer-height: 56px;
+
+    
+      --safe-bottom: 0px;
+    }
+    html,body { height:100%; margin:0; }
+    body{
+      font-family:'Poppins',sans-serif;
+      background:var(--bg);
+      color:#333;
+      padding-top:var(--header-height);
+      padding-bottom: calc(var(--footer-height) + var(--safe-bottom));
+      box-sizing:border-box;
+    }
+
+
+    header{
+      position:fixed; top:0; left:0; right:0;
+      height:var(--header-height); z-index:1100;
+      background:var(--brand-500); color:#fff;
+      display:flex; justify-content:space-between; align-items:center;
+      padding:12px 20px; box-shadow:0 2px 8px rgba(0,0,0,0.1); gap:12px;
+      flex-wrap:wrap;
+    }
+
+    .header-left { display:flex; align-items:center; gap:12px; min-width:0; }
+    .logo{width:172px;height:55px;border-radius:8px;object-fit:cover}
+    .app-name { font-size:24px; font-weight:700; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+
+   
+    .nav-links { display:flex; gap:18px; flex-wrap:wrap; align-items:center; }
+    .nav-links a{ color:#fff; text-decoration:none; font-weight:500; padding:6px 8px; }
+    .nav-links a:focus{ outline:3px solid rgba(255,255,255,0.12); outline-offset:4px; border-radius:6px; }
+
+
+    .cart-badge {
+      display:inline-block;
+      min-width:20px;
+      height:20px;
+      line-height:20px;
+      font-size:12px;
+      font-weight:700;
+      text-align:center;
+      border-radius:999px;
+      background:#ffe0b2;
+      color:var(--brand-700);
+      margin-left:8px;
+      padding:0 6px;
+      vertical-align:middle;
+      box-shadow:0 2px 6px rgba(0,0,0,0.08);
+    }
+    .cart-badge.hidden { display:none; }
+
+  
+    .nav-toggle {
+      display:none;
+      background:transparent;
+      border:1px solid rgba(255,255,255,0.12);
+      color:#fff;
+      padding:8px 10px;
+      border-radius:8px;
+      cursor:pointer;
+      font-weight:700;
+    }
+
+
+    .mobile-nav {
+      display:none;
+      position:fixed;
+      top:calc(var(--header-height));
+      left:0;
+      right:0;
+      background:linear-gradient(180deg,var(--brand-500),var(--brand-600));
+      padding:12px 16px;
+      z-index:1150;
+      box-shadow:0 12px 30px rgba(0,0,0,0.12);
+    }
+    .mobile-nav a {
+      display:block;
+      color:#fff;
+      text-decoration:none;
+      padding:10px 6px;
+      font-weight:700;
+      border-radius:8px;
+    }
+    .mobile-nav a + a { margin-top:6px; }
+
+   
+    .search-bar-container{ width:100%; text-align:center; margin-top:18px; margin-bottom:24px; position:relative; }
+    .search-bar{ width:60%; max-width:500px; padding:12px 18px; border-radius:25px; border:1.5px solid #3eb038; font-size:16px; box-shadow:0 2px 8px rgba(0,0,0,0.1); }
+    .search-bar:focus{ outline:none; border-color:#19e66e; box-shadow:0 4px 10px rgba(67,255,149,0.12); }
+
+
+    #suggestions {
+      position: absolute;
+      top: calc(100% + 8px);
+      left: 50%;
+      transform: translateX(-50%);
+      width: 60%;
+      max-width: 500px;
+      background: white;
+      border: 1px solid #3eb038;
+      border-radius: 8px;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.12);
+      z-index: 1200;
+      display: none;
+      max-height: 220px;
+      overflow-y: auto;
+    }
+    #suggestions div { padding:10px 14px; cursor:pointer; }
+    #suggestions div:hover, #suggestions div[aria-selected="true"] { background:#e8f5e9; }
+
+    
+    .no-results {
+      display:none;
+      margin:12px auto 18px;
+      max-width:820px;
+      background: linear-gradient(180deg, rgba(255,243,224,0.9), #fffaf3);
+      border: 1px solid rgba(255,200,120,0.28);
+      color: var(--brand-700);
+      padding:12px 16px;
+      border-radius:12px;
+      box-shadow: 0 8px 20px rgba(67,160,71,0.03);
+      font-weight:700;
+      text-align:center;
+      transition:opacity .18s ease, transform .18s ease;
+    }
+    .no-results.show{ display:block; opacity:1; transform:translateY(0); }
+    .no-results small{ display:block; font-weight:600; color:#5a5a5a; margin-top:8px; font-size:13px; font-weight:600; }
+
+
+    .product-section{ width:93%; margin:0 auto 60px auto; text-align:center; }
+    h2{ color:var(--accent); font-size:30px; margin-bottom:20px; }
+    .product-grid{ display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:30px; }
+
+    .product-card{
+      background:#fff; border-radius:15px; padding:25px; box-shadow:var(--card-shadow);
+      display:flex; flex-direction:column; align-items:center; position:relative;
+      transition:transform .2s ease, box-shadow .2s ease;
+      justify-content:space-between;
+      min-height:340px;
+    }
+    .product-card:hover{ transform:translateY(-6px); box-shadow:0 6px 18px rgba(0,0,0,0.12); }
+    .product-card img{ width:130px; height:130px; object-fit:contain; margin-bottom:15px; }
+    .product-card h3{ color:var(--accent); font-size:20px; margin:6px 0; text-align:center; }
+    .product-card p{ color:#555; font-size:15px; margin-bottom:10px; text-align:center; }
+    .price{ color:var(--accent); font-weight:700; margin-bottom:12px; font-size:16px; }
+
+    .add-btn{
+      background:#0aa92a; color:#fff; border:none; padding:10px 18px; border-radius:20px;
+      cursor:pointer; font-size:15px; width:100%; max-width:180px;
+      transition:transform .12s ease, background .12s ease;
+    }
+    .add-btn:active{ transform:translateY(1px); }
+    .add-btn:hover{ background:green; }
+
+
+    .qty-controls{
+      display:none;
+      align-items:center;
+      gap:10px;
+      width:100%; max-width:180px;
+      justify-content:center;
+    }
+    .qty-controls button{
+      background:#fff; border:1.5px solid var(--brand-500); color:var(--brand-500);
+      width:36px; height:36px; border-radius:10px; font-size:20px; cursor:pointer;
+      display:inline-flex; align-items:center; justify-content:center;
+    }
+    .qty-controls .qty-value{
+      min-width:36px; text-align:center; font-weight:600; font-size:15px;
+    }
+
+  
+    .mini-toast{
+      position:absolute;
+      left:50%;
+      transform:translateX(-50%);
+      background:linear-gradient(180deg, rgba(67,160,71,0.12), rgba(67,160,71,0.06));
+      color:var(--brand-700);
+      border:1px solid rgba(67,160,71,0.16);
+      padding:8px 12px;
+      border-radius:10px;
+      font-weight:600;
+      font-size:13px;
+      box-shadow:0 6px 14px rgba(34,139,34,0.08);
+      opacity:0;
+      pointer-events:none;
+      transition:all .2s ease;
+      z-index:1200;
+      white-space:nowrap;
+    }
+    .mini-toast.show{
+      opacity:1;
+      transform:translateX(-50%) translateY(8px);
+      pointer-events:auto;
+    }
+
+    .mini-toast.removed{
+      background:linear-gradient(180deg, rgba(244,67,54,0.12), rgba(244,67,54,0.06));
+      color:#b71c1c;
+      border:1px solid rgba(244,67,54,0.16);
+      box-shadow:0 6px 14px rgba(183,28,28,0.06);
+    }
+
+
+    .spacer-bottom { display:none; height:0; width:100%; }
+
+   
+    footer{
+      position:fixed; left:0; right:0; bottom:0;
+      background:var(--brand-500); color:#fff; text-align:center; padding:12px 16px; z-index:1100;
+    }
+
+
+    @media (max-width:980px){
+      .product-grid { gap:22px; }
+      .logo { width:210px; }
+      .search-bar { width:70%; }
+    }
+
+    
+    @media (max-width:760px){
+      :root{
+        --header-height: 92px;
+      
+        --safe-bottom: 300px;
+      }
+      body{ padding-top:var(--header-height); padding-bottom: calc(var(--footer-height) + var(--safe-bottom)); }
+      header{ height:var(--header-height); padding:10px 14px; align-items:flex-start; }
+
+      .header-left { width:100%; justify-content:flex-start; }
+      .app-name { font-size:20px; }
+
+      .nav-links { display:none; }
+      .nav-toggle { display:inline-flex; margin-left:auto; }
+      .search-bar{ width:82%; max-width:420px; }
+      .mobile-nav { display:none; }
+      .mobile-nav.open { display:block; }
+
+
+      .spacer-bottom { display:block; height: var(--safe-bottom); width:100%; }
+    }
+
+    @media (max-width:420px){
+      :root{ --header-height: 108px; }
+      body{ padding-top:var(--header-height); }
+      .logo{ width:140px; height:44px; }
+      .search-bar{ width:90%; max-width:380px; }
+      #suggestions { width: 92%; left:50%; transform:translateX(-50%); max-width: 92vw; }
+    }
+
+    a:focus, button:focus, input:focus { outline:3px solid rgba(67,160,71,0.12); outline-offset:3px; border-radius:6px; }
+  </style>>
+</head>
+
+<body>
+
+<header>
+  <div class="header-left">
+    <img th:src="@{/images/logo.png}" alt="FreshBasket" class="logo">
+    <div class="app-name">FreshBasket</div>
+  </div>
+
+  <nav class="nav-links">
+    <a th:href="@{/}">Home</a>
+   <a th:href="@{/home}">Categories</a>
+    <a th:href="@{/products}">All Products</a>
+    <a th:href="@{/cart}" id="cartLink">
+      Cart <span id="cartBadge" class="cart-badge hidden" aria-live="polite">0</span>
+    </a>
+    <a th:href="@{/orders}">My Orders</a>
+  </nav>
+
+  <button class="nav-toggle" id="navToggle"
+          aria-expanded="false"
+          aria-controls="mobileNav">☰ Menu</button>
+</header>
+
+
+<nav id="mobileNav" class="mobile-nav" aria-hidden="true">
+  <a th:href="@{/}">Home</a>
+  <a th:href="@{/home}">Categories</a>
+  <a th:href="@{/products}">All Products</a>
+  <a th:href="@{/cart}">Cart</a>
+  <a th:href="@{/orders}">My Orders</a>
+</nav>
+
+<br>
+
+<main>
+
+
+  <div class="search-bar-container">
+    <input id="searchInput" class="search-bar"
+           type="text"
+           placeholder="🔍 Search for herbs & spices...">
+    <div id="suggestions"></div>
+    <h2>Herbs & Spices 🌿</h2>
+  </div>
+
+  <section class="product-section">
+
+    <div id="noResults" class="no-results"></div>
+
+    <div class="product-grid">
+
+  
+      <div class="product-card" data-id="h1" data-unit="50g" data-cat="Herbs & Spices">
+        <img th:src="@{/images/turmeric.jpg}" alt="Turmeric Powder">
+        <h3>Turmeric Powder</h3>
+        <p>Pure ground turmeric — earthy and warm.</p>
+        <div class="price">₹90 / 50g</div>
+
+        <button class="add-btn">Add to Cart</button>
+
+        <div class="qty-controls">
+          <button class="qty-dec">−</button>
+          <div class="qty-value">1</div>
+          <button class="qty-inc">+</button>
+        </div>
+
+        <div class="mini-toast">Added to cart</div>
+      </div>
+
+    
+      <div class="product-card" data-id="h2" data-unit="50g" data-cat="Herbs & Spices">
+        <img th:src="@{/images/leaves.jpg}" alt="Coriander Powder">
+        <h3>Coriander Powder</h3>
+        <p>Bright, citrusy spice for curries & rubs.</p>
+        <div class="price">₹70 / 50g</div>
+
+        <button class="add-btn">Add to Cart</button>
+
+        <div class="qty-controls">
+          <button class="qty-dec">−</button>
+          <div class="qty-value">1</div>
+          <button class="qty-inc">+</button>
+        </div>
+
+        <div class="mini-toast">Added to cart</div>
+      </div>
+     
+      <div class="product-card" data-id="h3" data-unit="50g" data-cat="Herbs & Spices">
+        <img th:src="@{/images/cumin.jpg}" alt="Cumin Seeds">
+        <h3>Cumin Seeds</h3>
+        <p>Toasted aroma with a warm, bitter edge.</p>
+        <div class="price">₹80 / 50g</div>
+
+        <button class="add-btn">Add to Cart</button>
+
+        <div class="qty-controls">
+          <button class="qty-dec">−</button>
+          <div class="qty-value">1</div>
+          <button class="qty-inc">+</button>
+        </div>
+
+        <div class="mini-toast">Added to cart</div>
+      </div>
+
+      <div class="product-card" data-id="h4" data-unit="40g" data-cat="Herbs & Spices">
+        <img th:src="@{/images/garam-masala.jpg}" alt="Garam Masala">
+        <h3>Garam Masala</h3>
+        <p>Warm blended spice mix — classic finish.</p>
+        <div class="price">₹110 / 40g</div>
+
+        <button class="add-btn">Add to Cart</button>
+
+        <div class="qty-controls">
+          <button class="qty-dec">−</button>
+          <div class="qty-value">1</div>
+          <button class="qty-inc">+</button>
+        </div>
+
+        <div class="mini-toast">Added to cart</div>
+      </div>
+
+      
+      <div class="product-card" data-id="h5" data-unit="30g" data-cat="Herbs & Spices">
+        <img th:src="@{/images/basil.jpg}" alt="Dried Basil">
+        <h3>Dried Basil</h3>
+        <p>Sweet herb — perfect for sauces & salads.</p>
+        <div class="price">₹65 / 30g</div>
+
+        <button class="add-btn">Add to Cart</button>
+
+        <div class="qty-controls">
+          <button class="qty-dec">−</button>
+          <div class="qty-value">1</div>
+          <button class="qty-inc">+</button>
+        </div>
+
+        <div class="mini-toast">Added to cart</div>
+      </div>
+
+    </div>
+  </section>
+
+  <div id="mobileSpacer" class="mobile-spacer"></div>
+
+</main>
+
+
+<footer id="siteFooter">
+  © 2025 FreshBasket | Nature’s Freshness Delivered 🌶  
+  <br>
+  <a th:href="'mailto:support@freshbasket.com'" style="color:#ffe0b2">support@freshbasket.com</a>
+</footer>
+
+ 
+<script>
+
+(function(){
+  const toggle = document.getElementById('navToggle');
+  const mobile = document.getElementById('mobileNav');
+  if(!toggle || !mobile) return;
+
+  function openNav(){
+    mobile.classList.add('open');
+    mobile.setAttribute('aria-hidden','false');
+    toggle.setAttribute('aria-expanded','true');
+    toggle.textContent = '✕ Close';
+    document.body.style.overflow = 'hidden';
+  }
+  function closeNav(){
+    mobile.classList.remove('open');
+    mobile.setAttribute('aria-hidden','true');
+    toggle.setAttribute('aria-expanded','false');
+    toggle.textContent = '☰ Menu';
+    document.body.style.overflow = '';
+  }
+
+  toggle.addEventListener('click', () => {
+    if(mobile.classList.contains('open')) closeNav(); else openNav();
+  });
+
+  document.addEventListener('click', (e) => {
+    if(window.innerWidth <= 760 && mobile.classList.contains('open')){
+      if(!mobile.contains(e.target) && !toggle.contains(e.target)) closeNav();
+    }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if(e.key === 'Escape' && mobile.classList.contains('open')) closeNav();
+  });
+
+  window.addEventListener('resize', () => {
+    if(window.innerWidth > 760){
+      mobile.classList.remove('open');
+      mobile.setAttribute('aria-hidden','true');
+      toggle.setAttribute('aria-expanded','false');
+      toggle.textContent = '☰ Menu';
+      document.body.style.overflow = '';
+    }
+  });
+})();
+
+function getCart(){ try { return JSON.parse(localStorage.getItem('freshbasket_cart')||'[]'); } catch { return []; } }
+
+
+function updateCartBadge(cart) {
+  try {
+    const badge = document.getElementById('cartBadge');
+    if(!badge) return;
+    const currentCart = Array.isArray(cart) ? cart : (JSON.parse(localStorage.getItem('freshbasket_cart')||'[]') || []);
+    const totalItems = currentCart.reduce((sum, it) => sum + (Number(it.qty) || 1), 0);
+    if(totalItems > 0) {
+      badge.textContent = totalItems;
+      badge.classList.remove('hidden');
+    } else {
+      badge.textContent = '0';
+      badge.classList.add('hidden');
+    }
+  } catch (e) { }
+}
+
+
+function saveCart(cart){ localStorage.setItem('freshbasket_cart', JSON.stringify(cart)); updateCartBadge(cart); }
+
+function parsePrice(text){
+  const parts = (text||'').split('/');
+  const num = (parts[0]||'').replace(/[^\d.]/g,'');
+  return { price: Number(num)||0, unit: (parts[1]||'').trim() };
+}
+function cartIndexById(cart, id){ return cart.findIndex(it => String(it.id) === String(id)); }
+function itemFromCard(card){
+  const id = card.getAttribute('data-id') || Date.now().toString();
+  const name = card.querySelector('h3')?.textContent?.trim() || 'Item';
+  const priceText = card.querySelector('.price')?.textContent || '';
+  const { price, unit } = parsePrice(priceText);
+  const image = card.querySelector('img')?.getAttribute('src') || '';
+  const category = card.getAttribute('data-cat') || '';
+  return { id, name, price, unit, image, category };
+}
+
+function showMiniToast(cardEl, text = 'Added to cart', type = 'added', position = 'bottom'){
+  const toast = cardEl.querySelector('.mini-toast');
+  if(!toast) return;
+  toast.style.top = '';
+  toast.style.bottom = '';
+  toast.classList.remove('removed');
+  if(type === 'removed') toast.classList.add('removed');
+  toast.textContent = text;
+  toast.classList.add('show');
+
+  if(position === 'top'){
+    requestAnimationFrame(() => {
+      const toastRect = toast.getBoundingClientRect();
+      const cardRect = cardEl.getBoundingClientRect();
+      const img = cardEl.querySelector('img');
+      const imgRect = img ? img.getBoundingClientRect() : null;
+      let topPx;
+      if(imgRect){
+        topPx = (imgRect.top - cardRect.top) - toastRect.height - 8;
+      } else {
+        topPx = 8;
+      }
+      topPx = Math.max(6, topPx);
+      toast.style.bottom = 'auto';
+      toast.style.top = topPx + 'px';
+    });
+  } else {
+    toast.style.top = '';
+    toast.style.bottom = '18px';
+  }
+
+  setTimeout(() => {
+    toast.classList.remove('show');
+    setTimeout(() => {
+      toast.style.top = '';
+      toast.style.bottom = '';
+      toast.classList.remove('removed');
+    }, 210);
+  }, 1400);
+}
+
+function showQtyControls(cardEl, qty){
+  const controls = cardEl.querySelector('.qty-controls');
+  const addBtn = cardEl.querySelector('.add-btn');
+  const valueEl = controls.querySelector('.qty-value');
+  controls.style.display = 'flex';
+  controls.setAttribute('aria-hidden','false');
+  addBtn.style.display = 'none';
+  valueEl.textContent = qty;
+}
+function hideQtyControls(cardEl){
+  const controls = cardEl.querySelector('.qty-controls');
+  const addBtn = cardEl.querySelector('.add-btn');
+  controls.style.display = 'none';
+  controls.setAttribute('aria-hidden','true');
+  addBtn.style.display = '';
+}
+
+function updateCartQty(cardEl, delta){
+  const id = cardEl.getAttribute('data-id');
+  const cart = getCart();
+  const idx = cartIndexById(cart, id);
+
+  if(idx === -1){
+    if(delta > 0){
+      const base = itemFromCard(cardEl);
+      base.qty = delta;
+      cart.push(base);
+      saveCart(cart);
+      showQtyControls(cardEl, base.qty);
+      showMiniToast(cardEl, 'Added to cart', 'added', 'top');
+    }
+    return;
+  }
+
+  const item = cart[idx];
+  const newQty = (Number(item.qty) || 0) + delta;
+
+  if(newQty <= 0){
+    cart.splice(idx, 1);
+    saveCart(cart);
+    hideQtyControls(cardEl);
+    showMiniToast(cardEl, 'Removed', 'removed', 'top');
+    return;
+  }
+
+  item.qty = newQty;
+  cart[idx] = item;
+  saveCart(cart);
+  const valueEl = cardEl.querySelector('.qty-value');
+  if(valueEl) valueEl.textContent = item.qty;
+}
+
+function setCartQty(cardEl, qty){
+  qty = Number(qty) || 0;
+  const id = cardEl.getAttribute('data-id');
+  const cart = getCart();
+  const idx = cartIndexById(cart, id);
+
+  if(qty <= 0){
+    if(idx !== -1){ cart.splice(idx,1); saveCart(cart); }
+    hideQtyControls(cardEl);
+    showMiniToast(cardEl, 'Removed', 'removed', 'top');
+    return;
+  }
+
+  if(idx === -1){
+    const base = itemFromCard(cardEl);
+    base.qty = qty;
+    cart.push(base);
+  } else {
+    cart[idx].qty = qty;
+  }
+  saveCart(cart);
+  showQtyControls(cardEl, qty);
+}
+
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g, function(m){
+    return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":"&#39;"}[m]);
+  });
+}
+
+
+document.addEventListener('DOMContentLoaded', () => {
+  const cards = Array.from(document.querySelectorAll('.product-card'));
+  const cart = getCart();
+
+
+  cards.forEach(card => {
+    const id = card.getAttribute('data-id');
+    const idx = cartIndexById(cart, id);
+    if(idx !== -1){
+      const qty = cart[idx].qty || 1;
+      showQtyControls(card, qty);
+    }
+  });
+
+  updateCartBadge(cart);
+
+
+  document.querySelectorAll('.add-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const card = btn.closest('.product-card');
+      const base = itemFromCard(card);
+      base.qty = 1;
+      const cartLocal = getCart();
+      const idx = cartIndexById(cartLocal, base.id);
+      if(idx === -1){ cartLocal.push(base); } else { cartLocal[idx].qty = (cartLocal[idx].qty || 0) + 1; }
+      saveCart(cartLocal);
+      showQtyControls(card, cartLocal[cartIndexById(cartLocal, base.id)].qty);
+      showMiniToast(card, 'Added to cart', 'added', 'top');
+
+     
+      const cartLink = Array.from(document.querySelectorAll('.nav-links a')).find(a => a.getAttribute('href') && a.getAttribute('href').includes('cart'));
+      if(cartLink){ cartLink.style.transform='scale(1.06)'; setTimeout(()=>cartLink.style.transform='',160); }
+    });
+  });
+  document.querySelectorAll('.product-card').forEach(card => {
+    const inc = card.querySelector('.qty-inc');
+    const dec = card.querySelector('.qty-dec');
+    if (inc) inc.addEventListener('click', () => updateCartQty(card, +1));
+    if (dec) dec.addEventListener('click', () => updateCartQty(card, -1));
+  });
+
+
+  document.querySelectorAll('.qty-value').forEach(el => {
+    el.addEventListener('dblclick', () => {
+      const card = el.closest('.product-card');
+      const current = Number(el.textContent) || 1;
+      const input = document.createElement('input');
+      input.type = 'number';
+      input.value = current;
+      input.min = 0;
+      input.style.width = '56px';
+      input.style.textAlign = 'center';
+      input.style.fontWeight = '600';
+      input.style.fontSize = '14px';
+      el.replaceWith(input);
+      input.focus();
+      input.select();
+      function finish(){
+        const val = Math.max(0, Number(input.value) || 0);
+        setCartQty(card, val);
+        input.replaceWith(el);
+        el.textContent = Math.max(1, val);
+      }
+      input.addEventListener('blur', finish);
+      input.addEventListener('keydown', (ev) => {
+        if(ev.key === 'Enter') { finish(); }
+        if(ev.key === 'Escape'){ input.replaceWith(el); }
+      });
+    });
+  });
+
+  
+  const searchInput = document.getElementById('searchInput');
+  const suggestionsBox = document.getElementById('suggestions');
+  const productCards = Array.from(document.querySelectorAll('.product-card'));
+  const productNames = productCards.map(c => c.querySelector('h3')?.textContent?.trim() || '');
+  const noResultsEl = document.getElementById('noResults');
+
+  function filterProducts(query){
+    const q = (query || '').trim().toLowerCase();
+    let visibleCount = 0;
+    productCards.forEach(card => {
+      const name = (card.querySelector('h3')?.textContent || '').toLowerCase();
+      const desc = (card.querySelector('p')?.textContent || '').toLowerCase();
+      const cat = (card.getAttribute('data-cat') || '').toLowerCase();
+      if(!q || name.includes(q) || desc.includes(q) || cat.includes(q)){
+        card.style.display = '';
+        visibleCount++;
+      } else {
+        card.style.display = 'none';
+      }
+    });
+
+    if(visibleCount === 0 && q){
+      const safe = escapeHtml(q);
+      noResultsEl.innerHTML = `No items found for “<strong>${safe}</strong>”.<small>Try a different keyword or check other categories.</small>`;
+      noResultsEl.classList.add('show');
+      noResultsEl.setAttribute('aria-hidden','false');
+    } else {
+      noResultsEl.classList.remove('show');
+      noResultsEl.setAttribute('aria-hidden','true');
+      noResultsEl.innerHTML = '';
+    }
+  }
+
+  function updateSuggestions(query){
+    suggestionsBox.innerHTML = '';
+    const q = (query || '').trim().toLowerCase();
+    if(!q){
+      suggestionsBox.style.display = 'none';
+      suggestionsBox.setAttribute('aria-hidden','true');
+      return;
+    }
+    const matches = productNames.filter(name => name.toLowerCase().includes(q));
+    if(matches.length){
+      matches.slice(0,10).forEach(m => {
+        const div = document.createElement('div');
+        div.textContent = m;
+        div.setAttribute('role','option');
+        div.addEventListener('click', () => {
+          searchInput.value = m;
+          suggestionsBox.style.display = 'none';
+          suggestionsBox.setAttribute('aria-hidden','true');
+          filterProducts(m);
+          const target = productCards.find(c => (c.querySelector('h3')?.textContent||'').toLowerCase() === m.toLowerCase());
+          if(target){
+            target.scrollIntoView({behavior:'smooth', block:'center'});
+            target.style.transition = 'background .4s';
+            target.style.backgroundColor = '#e8f5e9';
+            setTimeout(()=> target.style.backgroundColor = '', 1400);
+          }
+        });
+        div.addEventListener('mouseover', () => div.setAttribute('aria-selected','true'));
+        div.addEventListener('mouseout', () => div.removeAttribute('aria-selected'));
+        suggestionsBox.appendChild(div);
+      });
+      suggestionsBox.style.display = 'block';
+      suggestionsBox.setAttribute('aria-hidden','false');
+      syncSuggestionsWidth();
+    } else {
+
+      const div = document.createElement('div');
+      div.textContent = `No results for "${query}".`;
+      div.style.opacity = '0.9';
+      div.style.fontWeight = '700';
+      div.style.color = 'var(--brand-700)';
+      div.addEventListener('click', () => {
+        suggestionsBox.style.display = 'none';
+        suggestionsBox.setAttribute('aria-hidden','true');
+      });
+      suggestionsBox.appendChild(div);
+      suggestionsBox.style.display = 'block';
+      suggestionsBox.setAttribute('aria-hidden','false');
+      syncSuggestionsWidth();
+    }
+  }
+
+  function syncSuggestionsWidth(){
+    const rect = searchInput.getBoundingClientRect();
+    const desired = Math.min(Math.max(rect.width, window.innerWidth * 0.3), Math.min(600, window.innerWidth * 0.92));
+    suggestionsBox.style.width = desired + 'px';
+    const left = rect.left + rect.width/2;
+    suggestionsBox.style.left = left + 'px';
+    suggestionsBox.style.transform = 'translateX(-50%)';
+  }
+
+  window.addEventListener('resize', syncSuggestionsWidth);
+  window.addEventListener('orientationchange', () => setTimeout(syncSuggestionsWidth, 120));
+  document.addEventListener('DOMContentLoaded', syncSuggestionsWidth);
+
+  let debounce;
+  searchInput.addEventListener('input', (e) => {
+    clearTimeout(debounce);
+    const value = e.target.value;
+    debounce = setTimeout(() => {
+      filterProducts(value);
+      updateSuggestions(value);
+    }, 200);
+  });
+
+  searchInput.addEventListener('keydown', (e) => {
+    if(e.key === 'Enter'){
+      e.preventDefault();
+      const v = searchInput.value.trim();
+      filterProducts(v);
+      suggestionsBox.style.display = 'none';
+      suggestionsBox.setAttribute('aria-hidden','true');
+    } else if(e.key === 'Escape'){
+      suggestionsBox.style.display = 'none';
+      suggestionsBox.setAttribute('aria-hidden','true');
+      searchInput.blur();
+    }
+  });
+
+  document.addEventListener('click', (e) => {
+    if (!searchInput.contains(e.target) && !suggestionsBox.contains(e.target)) {
+      suggestionsBox.style.display = 'none';
+      suggestionsBox.setAttribute('aria-hidden','true');
+    }
+  });
+
+});
+</script>
+</body>
+</html> 

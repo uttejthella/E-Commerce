@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>FreshBasket - Cart</title>
+  <style>
+    :root{
+      --brand-700:#2e7d32;
+      --brand-600:#388e3c;
+      --brand-500:#43a047;
+      --accent:#22bc37;
+      --bg:#fffaf3;
+      --card-shadow: 0 6px 18px rgba(0,0,0,0.06);
+      --header-height: 76px;
+      --footer-height: 56px;
+      --content-max: 1100px;
+    }
+    html,body{height:100%;margin:0;}
+    body{
+      font-family: 'Poppins', sans-serif;
+      background:var(--bg);
+      color:#222;
+      padding-top: var(--header-height);
+      padding-bottom: var(--footer-height);
+      box-sizing: border-box;
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+    }
+
+   
+    header{
+      position: fixed;
+      top:0; left:0; right:0;
+      height: var(--header-height);
+      background: var(--brand-500);
+      color: #fff;
+      display:flex; align-items:center; justify-content:space-between;
+      padding:10px 28px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+      z-index:1100;
+      gap:12px;
+    }
+   
+     .logo{width:172px;height:48px;border-radius:8px;object-fit:cover}
+    .app-name { font-size:20px; font-weight:700; color:#fff; }
+    .nav-links { display:flex; gap:16px; align-items:center; flex-wrap:wrap; }
+    .nav-links a { color:#fff; text-decoration:none; font-weight:500; padding:6px 8px; }
+     .nav-links a:focus{ outline:3px solid rgba(255,255,255,0.12); outline-offset:4px; border-radius:6px; }
+     .nav-links .log{background:transparent;border:1px solid rgba(255,255,255,0.12);padding:8px 12px;border-radius:9px;color:#fff;cursor:pointer}
+      .nav-links .log:hover{text-decoration:underline;color:#fff}
+ .nav-links a:hover{background:rgba(255,255,255,0.06)}
+   
+    main {
+      max-width: var(--content-max);
+      margin: 18px auto;
+      padding: 12px;
+    }
+    .card {
+      background: #fff;
+      border-radius: 12px;
+      box-shadow: var(--card-shadow);
+      padding: 18px;
+    }
+
+    h1 { margin: 8px 0 12px 0; color: var(--brand-500); font-size:24px; }
+
+
+    .cart-grid {
+      display: grid;
+      grid-template-columns: 1fr 360px;
+      gap: 20px;
+      align-items: start;
+    }
+
+
+    .items {
+      background:#fff; border-radius:12px; padding:12px; box-shadow:var(--card-shadow);
+    }
+
+    .item {
+      display:flex; gap:12px; align-items:center; padding:12px; border-radius:8px;
+      border-bottom: 1px solid #f2f2f2;
+    }
+    .item:last-child { border-bottom: none; }
+
+    .thumb {
+      width:84px; height:84px; object-fit:contain; background:#fafafa; border-radius:8px; flex-shrink:0;
+    }
+    .meta { flex:1; min-width:0; }
+    .meta .name { font-weight:700; color:#222; margin-bottom:6px; }
+    .meta .unit { font-size:13px; color:#666; margin-bottom:6px; }
+    .price { font-weight:700; color:var(--accent); }
+
+    .controls {
+      display:flex; flex-direction:column; align-items:flex-end; gap:8px;
+    }
+
+   
+    .qty {
+      display:flex; align-items:center; gap:8px;
+      background: #fff; border-radius:10px; padding:4px; border:1px solid #e6e6e6;
+    }
+    .qty button {
+      width:36px; height:36px; border-radius:8px; border:1px solid #e0e0e0; background:#fff; color:var(--brand-500);
+      font-size:18px; cursor:pointer;
+      display:inline-flex; align-items:center; justify-content:center;
+    }
+    .qty .value { min-width:36px; text-align:center; font-weight:700; font-size:15px; }
+
+    .remove {
+      background:transparent; border:none; color:#d32f2f; cursor:pointer; font-weight:700;
+      font-size:13px;
+    }
+
+
+    .summary {
+      background:#fff; border-radius:12px; padding:16px; box-shadow:var(--card-shadow);
+      display:flex; flex-direction:column; gap:12px;
+      height:fit-content;
+    }
+    .summary .line { display:flex; justify-content:space-between; align-items:center; font-size:15px; }
+    .summary .total { font-weight:800; font-size:18px; color:#222; }
+    .checkout { background:var(--brand-500); color:#fff; border:none; padding:12px 14px; border-radius:10px; cursor:pointer; font-weight:700; }
+    .checkout:disabled { opacity:.6; cursor:not-allowed; }
+
+    .empty {
+      text-align:center; padding:40px 10px; color:#666;
+    }
+
+    @media (max-width:980px){
+      .cart-grid { grid-template-columns: 1fr; }
+      .summary { order: 2; }
+    }
+
+   @media (max-width:760px){
+  header { padding:10px 14px; }
+
+  .logo { width:140px; height:40px; }
+
+
+  .desktop-nav {
+    display:none !important;
+  }
+
+  .menu-toggle {
+    display:inline-block !important;
+  }
+
+  main { margin:12px; padding:6px; }
+  h1 { font-size:20px; }
+  .thumb { width:72px; height:72px; }
+  .controls { align-items:flex-end; }
+}
+
+
+.menu-toggle{
+  display:none;
+  background:transparent;
+  color:#fff;
+  border:1px solid rgba(255,255,255,0.25);
+  padding:8px 12px;
+  border-radius:8px;
+  cursor:pointer;
+  font-weight:700;
+}
+
+.mobile-nav{
+  display:none;
+  position:fixed;
+  top:var(--header-height);
+  left:0;
+  right:0;
+  background:var(--brand-500);
+  box-shadow:0 6px 18px rgba(0,0,0,0.12);
+  z-index:1000;
+  padding:14px;
+}
+
+.mobile-nav a{
+  display:block;
+  color:#fff;
+  padding:12px 6px;
+  font-weight:700;
+  border-radius:6px;
+}
+
+.mobile-nav a:hover{
+  background:rgba(255,255,255,0.08);
+}
+
+
+    footer {
+      position: fixed;
+      bottom:0; left:0; right:0; 
+      background:var(--brand-500); color:#fff; text-align:center; padding:12px 16px; z-index:1100;
+    }
+
+    
+    .muted { color:#666; font-size:13px; }
+  </style>
+</head>
+<body>
+
+  <header>
+  <div style="display:flex;align-items:center;gap:12px;">
+    <img th:src="@{/images/logo.png}" src="/images/logo.png" alt="FreshBasket" class="logo">
+    <div class="app-name">FreshBasket</div>
+  </div>
+
+  <nav class="nav-links desktop-nav" aria-label="Primary">
+    <a th:href="@{/home}">Categories</a>
+    <a th:href="@{/products}">All Products</a>
+    <a th:href="@{/orders}">My Orders</a>
+  </nav>
+
+
+  <button id="menuToggle" class="menu-toggle">☰ Menu</button>
+</header>
+
+
+<nav id="mobileNav" class="mobile-nav">
+  <a th:href="@{/home}" onclick="closeMobile()">Categories</a>
+  <a th:href="@{/products}" onclick="closeMobile()">All Products</a>
+  <a th:href="@{/orders}" onclick="closeMobile()">My Orders</a>
+</nav>
+
+
+  <main>
+    <div style="max-width:var(--content-max);margin:0 auto;">
+      <h1>Your Cart</h1>
+
+      <div class="cart-grid">
+    
+        <div class="items card" id="itemsCol" aria-live="polite">
+   
+        </div>
+
+        <aside class="summary card" id="summaryCol">
+          <div class="line"><div class="muted">Subtotal</div><div id="subtotal">₹0</div></div>
+          <div class="line"><div class="muted">Shipping</div><div id="shipping">—</div></div>
+          <div class="line"><div class="muted">Tax (approx)</div><div id="tax">—</div></div>
+          <div class="line total"><div>Total</div><div id="total">₹0</div></div>
+          <div style="display:flex;gap:10px;flex-direction:column;">
+
+            <button id="checkoutBtn" class="checkout" disabled 
+                    th:onclick="|window.location.href='@{/payment}'|">Proceed to checkout</button>
+            <button id="clearBtn" class="checkout" style="background:#eee;color:#222;font-weight:700;">Clear cart</button>
+          </div>
+        </aside>
+      </div>
+
+ 
+      <div style="height: calc(var(--footer-height) + 24px);"></div>
+    </div>
+  </main>
+
+  <footer>
+    © 2025 FreshBasket | Nature’s Freshness Delivered 🍉
+    <br>Contact: <a href="mailto:support@freshbasket.com" style="color:#ffe0b2">support@freshbasket.com</a>
+  </footer>
+
+
+  <script th:inline="none">
+
+
+const menuBtn = document.getElementById("menuToggle");
+const mobileNav = document.getElementById("mobileNav");
+
+function closeMobile(){
+  mobileNav.style.display = "none";
+  document.body.style.overflow = "";
+}
+
+menuBtn.addEventListener("click", () => {
+  const isOpen = mobileNav.style.display === "block";
+  mobileNav.style.display = isOpen ? "none" : "block";
+  document.body.style.overflow = isOpen ? "" : "hidden";
+});
+
+
+document.addEventListener("click", (e) => {
+  if(window.innerWidth > 760) return;
+  if(!mobileNav.contains(e.target) && !menuBtn.contains(e.target)){
+    closeMobile();
+  }
+});
+
+
+function readCart(){
+  try { return JSON.parse(localStorage.getItem('freshbasket_cart') || '[]'); } catch { return []; }
+}
+function writeCart(cart){ localStorage.setItem('freshbasket_cart', JSON.stringify(cart)); }
+
+
+function fmt(n){ return '₹' + Number(n).toLocaleString('en-IN', {maximumFractionDigits:2}); }
+
+function calcTotals(cart){
+  const subtotal = cart.reduce((s, it) => s + (Number(it.price||0) * (Number(it.qty)||0)), 0);
+
+  const shipping = subtotal > 0 ? (subtotal < 500 ? 40 : 0) : 0;
+  const tax = +(subtotal * 0.05).toFixed(2); 
+  const total = +(subtotal + shipping + tax).toFixed(2);
+  return { subtotal, shipping, tax, total };
+}
+
+function renderCart(){
+  const itemsCol = document.getElementById('itemsCol');
+  const summaryCol = document.getElementById('summaryCol');
+  const cart = readCart();
+
+  if(!cart.length){
+    itemsCol.innerHTML = `<div class="empty card">Your cart is empty.<br><br><a href="/home" class="checkout" style="text-decoration:none;display:inline-block;">Shop now</a></div>`;
+    document.getElementById('subtotal').textContent = '₹0';
+    document.getElementById('shipping').textContent = '—';
+    document.getElementById('tax').textContent = '—';
+    document.getElementById('total').textContent = '₹0';
+    document.getElementById('checkoutBtn').disabled = true;
+    return;
+  }
+
+  
+  let html = '';
+  cart.forEach((it, idx) => {
+    html += `
+      <div class="item" data-idx="${idx}">
+        <img class="thumb" src="${it.image || 'placeholder.png'}" alt="${escapeHtml(it.name)}">
+        <div class="meta">
+          <div class="name">${escapeHtml(it.name)}</div>
+          <div class="unit muted">${escapeHtml(it.unit || '')}</div>
+          <div class="muted">Price: <span class="price">${fmt(it.price)}</span></div>
+        </div>
+
+        <div class="controls">
+          <div class="qty" role="group" aria-label="Quantity controls">
+            <button class="dec" aria-label="Decrease">−</button>
+            <div class="value" aria-live="polite">${Number(it.qty)||1}</div>
+            <button class="inc" aria-label="Increase">+</button>
+          </div>
+          <button class="remove" aria-label="Remove item">Remove</button>
+        </div>
+      </div>
+    `;
+  });
+
+  itemsCol.innerHTML = html;
+
+ 
+  const totals = calcTotals(cart);
+  document.getElementById('subtotal').textContent = fmt(totals.subtotal);
+  document.getElementById('shipping').textContent = totals.shipping ? fmt(totals.shipping) : 'Free';
+  document.getElementById('tax').textContent = totals.tax ? fmt(totals.tax) : '—';
+  document.getElementById('total').textContent = fmt(totals.total);
+  document.getElementById('checkoutBtn').disabled = totals.subtotal <= 0;
+
+
+  document.querySelectorAll('.item').forEach(el => {
+    const idx = Number(el.getAttribute('data-idx'));
+    const dec = el.querySelector('.dec');
+    const inc = el.querySelector('.inc');
+    const valEl = el.querySelector('.value');
+    const removeBtn = el.querySelector('.remove');
+
+    dec.addEventListener('click', () => {
+      changeQty(idx, -1);
+    });
+    inc.addEventListener('click', () => {
+      changeQty(idx, +1);
+    });
+    removeBtn.addEventListener('click', () => {
+      removeItem(idx);
+    });
+  });
+}
+
+function escapeHtml(s){
+  if(!s) return '';
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function changeQty(index, delta){
+  const cart = readCart();
+  if(!cart[index]) return;
+  const newQty = (Number(cart[index].qty)||0) + delta;
+  if(newQty <= 0){
+   
+    cart.splice(index,1);
+  } else {
+    cart[index].qty = newQty;
+  }
+  writeCart(cart);
+  renderCart();
+}
+
+function removeItem(index){
+  const cart = readCart();
+  if(!cart[index]) return;
+  cart.splice(index,1);
+  writeCart(cart);
+  renderCart();
+}
+
+
+document.getElementById?.('clearBtn')?.addEventListener?.('click', () => {
+
+});
+document.addEventListener('click', (e) => {
+  if(e.target && e.target.id === 'clearBtn'){
+    localStorage.removeItem('freshbasket_cart');
+    renderCart();
+  }
+});
+
+
+document.addEventListener('click', (e) => {
+  if(e.target && e.target.id === 'checkoutBtn'){
+   
+    window.location.href = window.PAYMENT_URL || 'payment.html';
+  }
+});
+
+
+document.addEventListener('DOMContentLoaded', () => {
+  renderCart();
+});
+
+
+window.addEventListener('storage', (ev) => {
+  if(ev.key === 'freshbasket_cart') renderCart();
+});
+  </script>
+
+
+  <script th:inline="javascript">
+    /*<![CDATA[*/
+    window.PAYMENT_URL = /*[[@{/payment}]]*/ '/payment';
+    /*]]>*/
+  </script>
+</body>
+</html>

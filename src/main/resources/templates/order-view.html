@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>FreshBasket — Order Invoice</title>
+
+  <style>
+    :root{
+      --brand-500:#43a047;
+      --brand-600:#2e7d32;
+      --accent:#22bc37;
+      --bg:#fffaf3;
+      --muted:#6a6a6a;
+      --card-shadow:0 10px 30px rgba(0,0,0,0.08);
+      --radius:12px;
+    }
+    body{
+      margin:0;
+      padding:0;
+      font-family:'Poppins',sans-serif;
+      background:var(--bg);
+      color:#222;
+    }
+
+    header{
+      background:var(--brand-500);
+      padding:16px 20px;
+      display:flex;
+      align-items:center;
+      gap:14px;
+      color:white;
+      font-size:20px;
+      font-weight:700;
+      box-shadow:0 2px 12px rgba(0,0,0,0.12);
+    }
+    header img{ width:150px; height:auto; }
+
+    main{
+      max-width:960px;
+      margin:30px auto;
+      padding:18px;
+    }
+
+    .card{
+      background:white;
+      padding:24px;
+      border-radius:var(--radius);
+      box-shadow:var(--card-shadow);
+      margin-bottom:24px;
+    }
+
+    h2,h3{
+      margin:0;
+      color:var(--brand-600);
+      font-weight:800;
+      margin-bottom:10px;
+    }
+    p{ margin:5px 0; }
+
+    .section-title{
+      font-weight:800;
+      color:var(--brand-500);
+      margin-bottom:6px;
+      font-size:18px;
+    }
+
+    .divider{
+      height:1px;
+      background:rgba(0,0,0,0.06);
+      margin:14px 0;
+    }
+
+    table{
+      width:100%;
+      border-collapse:collapse;
+    }
+    th,td{
+      padding:12px 10px;
+      text-align:left;
+    }
+    th{
+      background:#f1fff1;
+      font-weight:700;
+      color:var(--brand-600);
+    }
+    tr{
+      border-bottom:1px solid rgba(0,0,0,0.06);
+    }
+    .right{ text-align:right; }
+    .img-thumb{
+      width:52px;
+      height:52px;
+      object-fit:contain;
+      background:#fafafa;
+      border-radius:8px;
+      border:1px solid #eee;
+    }
+
+    .totals{
+      margin-top:14px;
+      display:flex;
+      justify-content:flex-end;
+    }
+    .totals-box{
+      width:260px;
+      padding:14px;
+      border-radius:var(--radius);
+      background:linear-gradient(180deg,#f7fff7,#ffffff);
+      border:1px solid rgba(67,160,71,0.12);
+      box-shadow:var(--card-shadow);
+    }
+    .tot-row{
+      display:flex;
+      justify-content:space-between;
+      margin:6px 0;
+      font-weight:700;
+    }
+    .tot-row.big{
+      font-size:20px;
+      color:var(--brand-600);
+      border-top:1px dashed rgba(0,0,0,0.12);
+      padding-top:8px;
+      margin-top:12px;
+    }
+
+    .buttons{
+      display:flex;
+      gap:12px;
+      margin-top:20px;
+      flex-wrap:wrap;
+    }
+    .btn{
+      padding:10px 16px;
+      border-radius:10px;
+      border:none;
+      font-weight:700;
+      cursor:pointer;
+    }
+    .btn.primary{
+      background:var(--brand-500);
+      color:white;
+    }
+    .btn.secondary{
+      background:white;
+      border:1px solid rgba(0,0,0,0.12);
+      color:#333;
+    }
+ 
+@media (max-width: 720px) {
+
+  main {
+    padding: 12px;
+  }
+
+  .card {
+    padding: 16px;
+  }
+
+
+  table {
+    display: block;
+    width: 100%;
+    overflow-x: auto;
+  }
+
+  th, td {
+    padding: 10px 8px;
+    font-size: 14px;
+  }
+
+  .img-thumb {
+    width: 42px;
+    height: 42px;
+  }
+
+  .totals {
+    justify-content: center;
+  }
+
+  .totals-box {
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: 16px !important;
+    font-size: 16px;
+  }
+
+  .tot-row.big {
+    font-size: 18px;
+  }
+
+  .buttons {
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .btn {
+    width: 100%;
+    font-size: 15px;
+  }
+
+  header img {
+    width: 120px;
+  }
+
+}
+    
+  </style>
+</head>
+<body>
+
+<header>
+  <img th:src="@{/images/fb.png}" src="fb.png" alt="FreshBasket">
+  FreshBasket — Order Invoice
+</header>
+
+<main>
+
+  <div class="card">
+  <h2>
+  Order #
+  <span th:text="${param.fakeOrder != null ? param.fakeOrder : order.id}">
+    1
+  </span>
+</h2>
+
+    <p><strong>Date: </strong><span th:text="${order.createdAt}">2025-05-12 11:00</span></p>
+    <p><strong>Status: </strong><span th:text="${order.status}">PLACED</span></p>
+
+    <div class="divider"></div>
+
+    <div>
+      <div class="section-title">Customer Details</div>
+      <p><strong>Name:</strong> <span th:text="${order.customer != null ? order.customer.fullName : 'Unknown'}">John Doe</span></p>
+      <p><strong>Email:</strong> <span th:text="${order.customer != null ? order.customer.email : 'N/A'}">john@example.com</span></p>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="section-title">Items Ordered</div>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Item</th>
+          <th>Unit</th>
+          <th class="right">Qty</th>
+          <th class="right">Price</th>
+          <th class="right">Subtotal</th>
+        </tr>
+      </thead>
+      <tbody>
+      <tr th:each="it : ${order.items}">
+        <td>
+          <div style="display:flex;gap:10px;align-items:center;">
+            <img class="img-thumb" th:src="${it.imageUrl}" alt="">
+            <span th:text="${it.name}">Apple</span>
+          </div>
+        </td>
+        <td th:text="${it.unit}">1 kg</td>
+        <td class="right" th:text="${it.quantity}">2</td>
+        <td class="right">₹<span th:text="${it.price}">120</span></td>
+        <td class="right">₹<span th:text="${it.price * it.quantity}">240</span></td>
+      </tr>
+      </tbody>
+    </table>
+
+
+    <div class="totals">
+      <div class="totals-box">
+        <div class="tot-row">
+          <span>Subtotal</span>
+          <span id="subtotalVal">₹0</span>
+        </div>
+
+        <div class="tot-row">
+          <span>Shipping</span>
+          <span id="shippingVal">₹0</span>
+        </div>
+
+        <div class="tot-row">
+          <span>Tax (5%)</span>
+          <span id="taxVal">₹0</span>
+        </div>
+
+        <div class="tot-row big">
+          <span>Grand Total</span>
+          <span id="grandTotalVal">₹0</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="buttons">
+    <button class="btn primary" onclick="location.href='/orders'">Back to My Orders</button>
+    <button class="btn secondary" onclick="window.print()">Print Invoice</button>
+    <button class="btn" id="reorderBtn">Reorder</button>
+  </div>
+
+</main>
+<script th:inline="javascript">
+/*<![CDATA[*/
+
+function fmt(n){
+  return new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR'}).format(n);
+}
+
+function calcTotals(items){
+  const subtotal = items.reduce((s,it)=> s + (Number(it.price||0) * Number(it.quantity||0)), 0);
+  const shipping = subtotal > 0 ? (subtotal < 500 ? 40 : 0) : 0;
+  const tax = +(subtotal * 0.05).toFixed(2);
+  const total = subtotal + shipping + tax;
+  return {subtotal, shipping, tax, total};
+}
+
+
+const items = [
+  /*[# th:each="it : ${order.items}"]*/
+  {
+    name: /*[[${it.name}]]*/ "",
+    price: /*[[${it.price}]]*/ 0,
+    quantity: /*[[${it.quantity}]]*/ 0,
+    unit: /*[[${it.unit}]]*/ "",
+    imageUrl: /*[[${it.imageUrl}]]*/ ""
+  },
+  /*[/]*/
+];
+
+document.addEventListener("DOMContentLoaded", function(){
+
+  const totals = calcTotals(items);
+  document.getElementById("subtotalVal").textContent = fmt(totals.subtotal);
+  document.getElementById("shippingVal").textContent = totals.shipping ? fmt(totals.shipping) : "₹0";
+  document.getElementById("taxVal").textContent = fmt(totals.tax);
+  document.getElementById("grandTotalVal").textContent = fmt(totals.total);
+
+  const reorderBtn = document.getElementById("reorderBtn");
+  const orderId = /*[[${order.id}]]*/ 0;
+
+  reorderBtn?.addEventListener("click", async () => {
+
+    reorderBtn.disabled = true;
+    reorderBtn.textContent = "Adding...";
+
+    try {
+      const resp = await fetch('/api/reorder/' + encodeURIComponent(orderId), { method: "POST" });
+      if (!resp.ok) throw new Error("Server reorder failed");
+
+      const cartResp = await fetch('/api/cart');
+      const serverCart = await cartResp.json();
+
+      const lsCart = serverCart.map(it => ({
+        id: it.id,
+        name: it.name,
+        price: it.price,
+        unit: it.unit,
+        qty: it.quantity,
+        image: it.imageUrl
+      }));
+
+      localStorage.setItem("freshbasket_cart", JSON.stringify(lsCart));
+
+      reorderBtn.textContent = "Added ✓";
+      setTimeout(()=> window.location.href='/cart',500);
+
+    } catch (e) {
+      console.error(e);
+      alert("Failed to reorder.");
+      reorderBtn.disabled = false;
+      reorderBtn.textContent = "Reorder";
+    }
+
+  });
+
+});
+
+/*]]>*/
+</script>
+
+
+</body>
+</html>
